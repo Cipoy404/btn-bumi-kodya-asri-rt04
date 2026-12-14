@@ -1,13 +1,13 @@
 services:
   - type: web
     name: btn-bumi-kodya-asri-rt04
-    runtime: python
+    runtime: node
     plan: free
-    buildCommand: ""
-    startCommand: python3 server.py
+    buildCommand: npm install
+    startCommand: npm start
     healthCheckPath: /api/health
     envVars:
       - key: HOST
         value: 0.0.0.0
-      - key: DATA_DIR
-        value: /tmp/btn-rt04-data
+      - key: MONGODB_URI
+        sync: false

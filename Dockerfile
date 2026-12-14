@@ -1,16 +1,16 @@
-FROM python:3.12-slim
+FROM node:20-alpine
 
 WORKDIR /app
 
-COPY server.py ./server.py
+COPY package.json ./
+RUN npm install --omit=dev
+
+COPY server.js ./server.js
 COPY public ./public
 
 ENV HOST=0.0.0.0
 ENV PORT=8080
-ENV DATA_DIR=/data
-
-RUN mkdir -p /data
 
 EXPOSE 8080
 
-CMD ["python3", "server.py"]
+CMD ["npm", "start"]
