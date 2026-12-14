@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 290" role="img" aria-labelledby="title desc">
+  <title id="title">Ilustrasi layanan warga BTN Bumi Kodya Asri RT 04</title>
+  <desc id="desc">Warga menggunakan aplikasi RT 04 untuk membayar iuran dan melapor tamu.</desc>
+  <defs>
+    <linearGradient id="sky" x1="0" x2="1" y1="0" y2="1"><stop stop-color="#dff8fb"/><stop offset="1" stop-color="#b9edf4"/></linearGradient>
+    <linearGradient id="screen" x1="0" x2="0" y1="0" y2="1"><stop stop-color="#29bdd0"/><stop offset="1" stop-color="#0797b1"/></linearGradient>
+  </defs>
+  <path d="M33 196C6 156 16 99 67 81c48-17 76-1 116-33 53-42 112-24 140 24 21 36 59 23 94 43 65 38 51 130-14 145H91c-28-9-43-34-58-64z" fill="url(#sky)"/>
+  <circle cx="422" cy="54" r="28" fill="#ffcc62" opacity=".9"/>
+  <path d="M92 113l70-55 68 55v94H92z" fill="#fff"/>
+  <path d="M76 121l86-70 84 70" fill="none" stroke="#113e62" stroke-linecap="round" stroke-linejoin="round" stroke-width="14"/>
+  <rect x="119" y="131" width="34" height="76" rx="5" fill="#ffb94e"/><rect x="171" y="132" width="35" height="34" rx="5" fill="#8fe1ec"/>
+  <rect x="245" y="61" width="122" height="183" rx="20" fill="#113e62"/>
+  <rect x="255" y="78" width="102" height="142" rx="13" fill="url(#screen)"/>
+  <circle cx="306" cy="103" r="13" fill="#fff" opacity=".95"/>
+  <path d="M285 142h43M277 161h60M285 180h43" stroke="#fff" stroke-linecap="round" stroke-width="8" opacity=".9"/>
+  <circle cx="435" cy="124" r="26" fill="#ffbd8e"/>
+  <path d="M399 231v-67c0-22 16-37 36-37s36 15 36 37v67" fill="#f06784"/>
+  <path d="M410 153c13 18 30 25 53 22" fill="none" stroke="#113e62" stroke-linecap="round" stroke-width="10"/>
+  <circle cx="63" cy="151" r="22" fill="#ffbd8e"/>
+  <path d="M32 237v-54c0-20 14-33 31-33s31 13 31 33v54" fill="#ffb94e"/>
+  <path d="M50 174c22 8 39 2 55-16" fill="none" stroke="#113e62" stroke-linecap="round" stroke-width="9"/>
+  <ellipse cx="258" cy="250" rx="224" ry="15" fill="#74cbd7" opacity=".28"/>
+</svg>

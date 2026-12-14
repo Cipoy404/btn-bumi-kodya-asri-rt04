@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 300" role="img" aria-labelledby="title desc">
+  <title id="title">Aplikasi BTN Bumi Kodya Asri RT 04</title>
+  <desc id="desc">Ponsel, rumah, dan warga yang terhubung dalam layanan digital.</desc>
+  <path d="M40 223C3 174 28 95 89 81c50-11 71 14 110-25 53-53 139-28 156 37 9 34 43 23 69 50 54 57 1 131-63 126H100c-22 0-44-16-60-46z" fill="#d9f6fa"/>
+  <path d="M83 129l77-62 76 62v108H83z" fill="#fff"/><path d="M67 137l93-77 93 77" fill="none" stroke="#113e62" stroke-width="15" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="111" y="151" width="36" height="86" rx="6" fill="#ffc04d"/><rect x="167" y="148" width="39" height="38" rx="6" fill="#7ed7e3"/>
+  <rect x="253" y="35" width="131" height="226" rx="25" fill="#123d60"/><rect x="265" y="57" width="107" height="174" rx="15" fill="#28b9cc"/>
+  <circle cx="318" cy="98" r="24" fill="#fff" opacity=".96"/><path d="M307 98l8 8 16-19" fill="none" stroke="#19af7a" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="282" y="139" width="72" height="12" rx="6" fill="#fff" opacity=".95"/><rect x="291" y="164" width="54" height="10" rx="5" fill="#fff" opacity=".7"/><rect x="284" y="193" width="68" height="23" rx="11" fill="#ffcc5b"/>
+  <circle cx="417" cy="174" r="24" fill="#ffb98c"/><path d="M388 266v-56c0-24 12-39 29-39s29 15 29 39v56" fill="#ef6685"/>
+</svg>
