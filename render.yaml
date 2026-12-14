@@ -1,0 +1,13 @@
+services:
+  - type: web
+    name: btn-bumi-kodya-asri-rt04
+    runtime: python
+    plan: free
+    buildCommand: ""
+    startCommand: python3 server.py
+    healthCheckPath: /api/health
+    envVars:
+      - key: HOST
+        value: 0.0.0.0
+      - key: DATA_DIR
+        value: /tmp/btn-rt04-data
