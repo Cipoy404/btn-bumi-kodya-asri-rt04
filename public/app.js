@@ -1,9 +1,10 @@
 import { addAudit, hydrateState, resetState, saveState, syncState, uid } from './store.js'
 
 const DEMO_MODE = document.documentElement.dataset.demo === 'true'
+const SERVER_MODE = !DEMO_MODE && (await fetch('/api/health').then((r) => r.ok).catch(() => false))
 let session = JSON.parse(sessionStorage.getItem('btn_rt04_session_v2') || 'null')
-let db = await hydrateState(session?.authToken || '')
-let whatsappProvider = DEMO_MODE
+let db = await hydrateState(SERVER_MODE ? session?.authToken || '' : '')
+let whatsappProvider = !SERVER_MODE
   ? { providerConfigured: false }
   : await fetch('/api/whatsapp/status').then((r) => (r.ok ? r.json() : { providerConfigured: false })).catch(() => ({ providerConfigured: false }))
 let residentAddress = null
@@ -60,7 +61,163 @@ function authHeaders() {
   return h
 }
 
+function recomputeStreetSummary() {
+  db.streets = db.streets || []
+  db.streets.forEach((s) => {
+    const members = db.residents
+      .filter((r) => r.streetId === s.id)
+      .sort((a, b) => (a.number || 0) - (b.number || 0))
+    s.houses = members.map((m) => ({ id: m.id, number: m.number, name: m.name, unit: m.unit }))
+    s.houseCount = members.length
+  })
+  const assignedHouses = db.residents.filter((r) => Boolean(r.streetId)).length
+  db.streetStats = {
+    totalStreets: db.streets.length,
+    totalHouses: db.residents.length,
+    assignedHouses,
+    unassignedHouses: Math.max(0, db.residents.length - assignedHouses),
+  }
+}
+
+async function localApiFallback(url, options = {}) {
+  const method = (options.method || 'GET').toUpperCase()
+  const body = options.body ? JSON.parse(options.body) : {}
+  const parsed = new URL(url, window.location.origin)
+  const path = parsed.pathname
+  db.streets = db.streets || []
+  db.announcements = db.announcements || []
+
+  if (path === '/api/auth/admin' && method === 'POST') {
+    if (String(body.pin || '').trim() !== String(db.settings?.adminPin || '0404')) throw new Error('PIN Admin salah.')
+    return { token: 'local-admin', role: 'admin' }
+  }
+  if (path === '/api/auth/resident' && method === 'POST') {
+    const me = db.residents.find((r) => r.status === 'Aktif' && normalizeName(r.name) === normalizeName(body.name || ''))
+    if (!me) throw new Error('Nama warga tidak ditemukan pada daftar.')
+    return { token: `local-res-${me.id}`, role: 'resident', residentId: me.id, name: me.name }
+  }
+  if (path === '/api/resident/address' && method === 'GET') {
+    const targetId = parsed.searchParams.get('residentId') || session?.residentId
+    const me = resident(targetId)
+    if (!me) throw new Error('Data rumah warga tidak ditemukan.')
+    const st = db.streets.find((s) => s.id === me.streetId)
+    return {
+      residentId: me.id,
+      houseNumber: formatHouseNo(me.number),
+      number: me.number,
+      name: me.name,
+      unit: me.unit,
+      streetId: st?.id || null,
+      streetName: st?.name || 'Belum Ditentukan',
+      assigned: Boolean(st),
+    }
+  }
+  if (path.startsWith('/api/admin/') && session?.role !== 'admin') {
+    throw new Error('Akses ditolak. Hanya Admin RT yang berwenang.')
+  }
+  if (path === '/api/admin/streets' && method === 'POST') {
+    const name = String(body.name || '').trim().replace(/\s+/g, ' ')
+    const description = String(body.description || '').trim()
+    if (name.length < 2) throw new Error('Nama jalan minimal 2 karakter.')
+    if (db.streets.some((s) => s.name.toLowerCase() === name.toLowerCase())) throw new Error(`Nama jalan '${name}' sudah terdaftar.`)
+    const st = { id: uid('JLN'), name, description, houseCount: 0, houses: [], createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() }
+    db.streets.push(st)
+    recomputeStreetSummary()
+    addAudit(db, 'Jalan ditambahkan', `${name} (${st.id})`)
+    saveState(db)
+    return { street: st }
+  }
+  const mEdit = path.match(/^\/api\/admin\/streets\/([^/]+)$/)
+  if (mEdit && method === 'PUT') {
+    const sid = decodeURIComponent(mEdit[1])
+    const st = db.streets.find((s) => s.id === sid)
+    if (!st) throw new Error('Data jalan tidak ditemukan.')
+    const name = String(body.name || '').trim().replace(/\s+/g, ' ')
+    const description = String(body.description ?? st.description ?? '').trim()
+    if (name.length < 2) throw new Error('Nama jalan minimal 2 karakter.')
+    if (db.streets.some((s) => s.id !== sid && s.name.toLowerCase() === name.toLowerCase())) throw new Error(`Nama jalan '${name}' sudah digunakan.`)
+    const oldName = st.name
+    st.name = name
+    st.description = description
+    st.updatedAt = new Date().toISOString()
+    db.residents.forEach((r) => { if (r.streetId === sid) r.streetName = name })
+    recomputeStreetSummary()
+    addAudit(db, 'Nama jalan diubah', `${oldName} -> ${name}`)
+    saveState(db)
+    return { ok: true, id: sid, name, description }
+  }
+  if (mEdit && method === 'DELETE') {
+    const sid = decodeURIComponent(mEdit[1])
+    const st = db.streets.find((s) => s.id === sid)
+    if (!st) throw new Error('Data jalan tidak ditemukan.')
+    const linked = db.residents.filter((r) => r.streetId === sid)
+    const force = parsed.searchParams.get('force') === 'true'
+    if (linked.length > 0 && !force) throw new Error(`Jalan '${st.name}' masih memiliki ${linked.length} rumah terhubung.`)
+    linked.forEach((r) => { r.streetId = null; r.streetName = '' })
+    db.streets = db.streets.filter((s) => s.id !== sid)
+    recomputeStreetSummary()
+    addAudit(db, 'Jalan dihapus', `${st.name} (${linked.length} rumah dilepas ke Belum Ditentukan)`)
+    saveState(db)
+    return { ok: true, deletedStreet: st.name, unassignedHouses: linked.length }
+  }
+  const mHouses = path.match(/^\/api\/admin\/streets\/([^/]+)\/houses$/)
+  if (mHouses && method === 'GET') {
+    const sid = decodeURIComponent(mHouses[1])
+    const st = db.streets.find((s) => s.id === sid)
+    if (!st) throw new Error('Data jalan tidak ditemukan.')
+    return {
+      street: { id: st.id, name: st.name, description: st.description || '' },
+      houses: db.residents.map((r) => ({
+        id: r.id,
+        number: r.number,
+        houseNumber: formatHouseNo(r.number),
+        name: r.name,
+        unit: r.unit,
+        status: r.status,
+        streetId: r.streetId || null,
+        streetName: r.streetName || '',
+        inThisStreet: r.streetId === sid,
+        assignmentStatus: r.streetId ? 'Sudah Memiliki Jalan' : 'Belum Ditentukan',
+      })),
+    }
+  }
+  if (mHouses && method === 'PUT') {
+    const sid = decodeURIComponent(mHouses[1])
+    const st = db.streets.find((s) => s.id === sid)
+    if (!st) throw new Error('Data jalan tidak ditemukan.')
+    const selected = new Set((body.residentIds || []).map(String))
+    db.residents.forEach((r) => {
+      if (selected.has(r.id)) { r.streetId = sid; r.streetName = st.name }
+      else if (r.streetId === sid) { r.streetId = null; r.streetName = '' }
+    })
+    recomputeStreetSummary()
+    addAudit(db, 'Pengaturan rumah jalan disimpan', `${st.name}: ${selected.size} rumah`)
+    saveState(db)
+    return { ok: true, streetId: sid, streetName: st.name, assignedCount: selected.size }
+  }
+  if (path === '/api/admin/announcements' && method === 'POST') {
+    const title = String(body.title || '').trim()
+    const content = String(body.content || '').trim()
+    if (title.length < 3 || content.length < 5) throw new Error('Judul dan isi pengumuman wajib diisi.')
+    const item = { id: uid('PNG'), title, content, createdBy: 'Admin RT 04', createdAt: new Date().toISOString() }
+    db.announcements.unshift(item)
+    addAudit(db, 'Pengumuman diterbitkan', title)
+    saveState(db)
+    return item
+  }
+  const mAnn = path.match(/^\/api\/admin\/announcements\/([^/]+)$/)
+  if (mAnn && method === 'DELETE') {
+    const aid = decodeURIComponent(mAnn[1])
+    db.announcements = db.announcements.filter((a) => a.id !== aid)
+    addAudit(db, 'Pengumuman dihapus', aid)
+    saveState(db)
+    return { ok: true }
+  }
+  return { ok: true }
+}
+
 async function apiRequest(url, options = {}) {
+  if (!SERVER_MODE) return localApiFallback(url, options)
   const res = await fetch(url, {
     ...options,
     headers: { ...authHeaders(), ...(options.headers || {}) },
@@ -85,7 +242,7 @@ function breakdownFields() {
 async function commit(action, detail) {
   addAudit(db, action, detail)
   saveState(db)
-  if (!DEMO_MODE && session?.authToken) {
+  if (SERVER_MODE && session?.authToken) {
     try {
       db = await syncState(db, session.authToken, action, detail)
     } catch (err) {
@@ -96,7 +253,8 @@ async function commit(action, detail) {
 }
 
 async function refreshState() {
-  db = await hydrateState(session?.authToken || '')
+  db = await hydrateState(SERVER_MODE ? session?.authToken || '' : '')
+  if (!SERVER_MODE) recomputeStreetSummary()
   if (session?.role === 'resident') {
     await loadResidentAddress()
   }
@@ -872,7 +1030,7 @@ document.addEventListener('click', async (event) => {
   if (target.dataset.logout !== undefined) {
     if (!confirm('Apakah Anda yakin ingin keluar dari akun?')) return
     const token = session?.authToken
-    if (token && !DEMO_MODE) fetch('/api/auth/logout', { method: 'POST', headers: { Authorization: `Bearer ${token}` } }).catch(() => {})
+    if (token && SERVER_MODE) fetch('/api/auth/logout', { method: 'POST', headers: { Authorization: `Bearer ${token}` } }).catch(() => {})
     await setSession(null)
     return
   }
