@@ -330,7 +330,7 @@ function loginView() {
       <h1>BTN Bumi Kodya Asri RT 04.</h1>
       <p>Aplikasi layanan warga untuk mengelola data warga, manajemen jalan, iuran, pembayaran, kas, dan tamu dalam satu tempat.</p>
       <img class="login-illustration" src="./login-illustration.svg" alt="Ilustrasi layanan digital BTN Bumi Kodya Asri RT 04" />
-      <div class="login-features"><span>✓ Database SQLite permanen</span><span>✓ Manajemen Jalan</span><span>✓ Tampilan warga & admin</span></div>
+      <div class="login-features"><span>✓ Database MongoDB permanen</span><span>✓ Manajemen Jalan</span><span>✓ Tampilan warga & admin</span></div>
     </section>
     <section class="login-card">
       <span class="kicker">APLIKASI LINGKUNGAN</span><h2>Masuk ke aplikasi RT 04</h2><p>Pilih jenis pengguna untuk melanjutkan.</p>
@@ -363,7 +363,7 @@ const adminNav = [
 
 function adminShell(content) {
   const verificationCount = db.bills.filter((x) => x.status === 'Menunggu Verifikasi').length + db.donations.filter((x) => x.status === 'Menunggu Verifikasi').length
-  return `<div class="app-shell"><aside class="sidebar"><div class="brand"><div class="logo-mark">B</div><div><strong>BTN Bumi Kodya Asri</strong><small>RT 04</small></div></div><nav>${adminNav.map(([key, icon, label]) => `<button class="${page === key ? 'active' : ''}" data-page="${key}"><i>${icon}</i><span>${label}</span>${key === 'verification' ? `<b>${verificationCount}</b>` : ''}</button>`).join('')}</nav><div class="sidebar-note"><strong>Aplikasi RT 04</strong><span>${DEMO_MODE ? 'Pratinjau tersimpan hanya di browser ini.' : 'Data tersimpan permanen di database SQLite.'}</span></div></aside><main class="main"><header class="topbar"><button class="menu-button" data-menu aria-label="Buka menu admin" aria-expanded="false">☰</button><div class="topbar-title"><span class="kicker">ADMIN RT</span><strong>${esc(db.settings.rtName)}</strong></div><button class="profile-button" data-logout aria-label="Keluar Akun Admin"><span>RT</span><div><b>Admin RT 04</b><small>Keluar Akun</small></div></button></header><section class="content">${navigationBar()}${content}</section></main><dialog id="modal"></dialog><div id="toast" class="toast hidden"></div></div>`
+  return `<div class="app-shell"><aside class="sidebar"><div class="brand"><div class="logo-mark">B</div><div><strong>BTN Bumi Kodya Asri</strong><small>RT 04</small></div></div><nav>${adminNav.map(([key, icon, label]) => `<button class="${page === key ? 'active' : ''}" data-page="${key}"><i>${icon}</i><span>${label}</span>${key === 'verification' ? `<b>${verificationCount}</b>` : ''}</button>`).join('')}</nav><div class="sidebar-note"><strong>Aplikasi RT 04</strong><span>${SERVER_MODE ? 'Data tersimpan permanen di MongoDB.' : 'Mode pratinjau lokal di browser.'}</span></div></aside><main class="main"><header class="topbar"><button class="menu-button" data-menu aria-label="Buka menu admin" aria-expanded="false">☰</button><div class="topbar-title"><span class="kicker">ADMIN RT</span><strong>${esc(db.settings.rtName)}</strong></div><button class="profile-button" data-logout aria-label="Keluar Akun Admin"><span>RT</span><div><b>Admin RT 04</b><small>Keluar Akun</small></div></button></header><section class="content">${navigationBar()}${content}</section></main><dialog id="modal"></dialog><div id="toast" class="toast hidden"></div></div>`
 }
 
 function pageHead(title, description, actions = '') {
